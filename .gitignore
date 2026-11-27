@@ -1,0 +1,10 @@
+node_modules/
+.expo/
+dist/
+*.log
+.env
+
+_to_delete_preview-web/
+Claude outputs/
+.pv/
+_to_delete_pv*/
