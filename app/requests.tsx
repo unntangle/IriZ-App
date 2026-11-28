@@ -92,7 +92,7 @@ export default function SpacesRequests() {
             <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 }}>
               <IconBox name={r.status === 'done' ? 'checkmark-done-outline' : 'chatbubble-ellipses-outline'} active={r.status === 'pending'} />
               <View style={{ flex: 1 }}>
-                <Text variant="body" style={{ fontSize: 13.5 }}>
+                <Text variant="body" style={{ fontSize: 15.5 }}>
                   “{r.text}”
                 </Text>
                 <Text variant="small">

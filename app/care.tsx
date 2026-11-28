@@ -5,6 +5,7 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { Toast } from '@/components/Toast';
 import { Card, IconBox, Pill, ScreenHeader, Switch, type IconName } from '@/components/ui';
+import { Avatar } from '@/components/AppIcon';
 import { colors } from '@/theme';
 import { useHome } from '@/state/HomeContext';
 import type { CareProfile } from '@/data/types';
@@ -89,7 +90,7 @@ export default function CareMode() {
         <Card title="Alerts">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flex: 1 }}>
-              <Text variant="body" style={{ fontSize: 13.5 }}>
+              <Text variant="body" style={{ fontSize: 15.5 }}>
                 Fall detection
               </Text>
               <Text variant="small">Instant alert and call to family</Text>
@@ -98,7 +99,7 @@ export default function CareMode() {
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flex: 1 }}>
-              <Text variant="body" style={{ fontSize: 13.5 }}>
+              <Text variant="body" style={{ fontSize: 15.5 }}>
                 Night wandering
               </Text>
               <Text variant="small">Soft path lights on, family told if out for 20 min</Text>
@@ -107,7 +108,7 @@ export default function CareMode() {
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flex: 1 }}>
-              <Text variant="body" style={{ fontSize: 13.5 }}>
+              <Text variant="body" style={{ fontSize: 15.5 }}>
                 No movement for
               </Text>
               <Text variant="small">During the day, then a gentle check-in</Text>
@@ -127,9 +128,9 @@ export default function CareMode() {
         <Card title="Family who get alerts">
           {care.contacts.map((c) => (
             <View key={c.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <IconBox name="person-outline" />
+              <Avatar name={c.name} />
               <View style={{ flex: 1 }}>
-                <Text variant="body" style={{ fontSize: 13.5 }}>
+                <Text variant="body" style={{ fontSize: 15.5 }}>
                   {c.name}
                 </Text>
                 <Text variant="small">{c.relation}</Text>

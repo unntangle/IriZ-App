@@ -10,17 +10,18 @@ import { Text } from './Text';
 import { IrizAvatar } from './IrizOrb';
 
 // Navigation uses expo-router directly, so the bar works whatever props the Tabs navigator passes.
-const ORDER = ['spaces', 'scenes', 'iriz', 'alerts'] as const;
+const ORDER = ['spaces', 'scenes', 'iriz', 'energy', 'alerts'] as const;
 
 const TABS: Record<string, { label: string; icon: keyof typeof Ionicons.glyphMap; iconActive: keyof typeof Ionicons.glyphMap }> = {
   spaces: { label: 'Home', icon: 'home-outline', iconActive: 'home' },
-  scenes: { label: 'Scenes', icon: 'sparkles-outline', iconActive: 'sparkles' },
+  scenes: { label: 'Scenes', icon: 'color-palette-outline', iconActive: 'color-palette' },
   iriz: { label: 'IriZ', icon: 'ellipse', iconActive: 'ellipse' },
+  energy: { label: 'Energy', icon: 'flash-outline', iconActive: 'flash' },
   alerts: { label: 'Alerts', icon: 'notifications-outline', iconActive: 'notifications' },
 };
 
-const ACTIVE = colors.lavenderMid;
-const INACTIVE = '#8E8E93';
+const ACTIVE = '#FFFFFF';
+const INACTIVE = 'rgba(235,235,245,0.45)';
 
 export function TabBar(_props: unknown) {
   const pathname = usePathname();
@@ -28,7 +29,8 @@ export function TabBar(_props: unknown) {
   const openAlerts = alerts.filter((a) => !a.resolved && a.severity !== 'info').length;
 
   return (
-    <SafeAreaView edges={['bottom']} style={styles.bar}>
+    <SafeAreaView edges={['bottom']} style={styles.wrap}>
+      <View style={styles.bar}>
       {ORDER.map((name) => {
         const tab = TABS[name];
         const focused = pathname === `/${name}` || pathname.startsWith(`/${name}/`);
@@ -41,14 +43,14 @@ export function TabBar(_props: unknown) {
         };
 
         return (
-          <Pressable key={name} onPress={onPress} style={styles.item} accessibilityRole="tab" accessibilityState={{ selected: focused }}>
+          <Pressable key={name} onPress={onPress} style={[styles.item, focused && styles.itemOn]} accessibilityRole="tab" accessibilityState={{ selected: focused }}>
             <View style={styles.iconWrap}>
               {isIriz ? (
                 <View style={{ opacity: focused ? 1 : 0.6 }}>
-                  <IrizAvatar size={26} />
+                  <IrizAvatar size={34} animated={focused} />
                 </View>
               ) : (
-                <Ionicons name={focused ? tab.iconActive : tab.icon} size={24} color={focused ? ACTIVE : INACTIVE} />
+                <Ionicons name={focused ? tab.iconActive : tab.icon} size={21} color={focused ? ACTIVE : INACTIVE} />
               )}
               {name === 'alerts' && openAlerts > 0 && (
                 <View style={styles.badge}>
@@ -60,33 +62,51 @@ export function TabBar(_props: unknown) {
           </Pressable>
         );
       })}
+      </View>
     </SafeAreaView>
   );
 }
 
+// Floating dock: a rounded graphite capsule above the home indicator; the active tab sits on a soft neutral pill.
 const styles = StyleSheet.create({
+  wrap: { backgroundColor: colors.bgPhone, paddingHorizontal: 12, paddingTop: 6 },
   bar: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(18,18,20,0.96)',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(84,84,88,0.65)',
-    paddingTop: 7,
-    paddingBottom: 4,
+    backgroundColor: 'rgba(28,28,31,0.97)',
+    borderRadius: 26,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.07)',
+    paddingVertical: 6,
+    paddingHorizontal: 6,
+    marginBottom: 4,
+    shadowColor: '#000',
+    shadowOpacity: 0.4,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 10,
   },
-  item: { flex: 1, alignItems: 'center', gap: 2 },
-  iconWrap: { height: 28, minWidth: 30, alignItems: 'center', justifyContent: 'center' },
-  label: { fontFamily: fonts.medium, fontSize: 10.5, letterSpacing: 0.1 },
+  item: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 6, borderRadius: 20 },
+  // Active tab: a soft capsule around icon and label together.
+  itemOn: {
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.1)',
+  },
+  iconWrap: { height: 30, minWidth: 30, alignItems: 'center', justifyContent: 'center' },
+  label: { fontFamily: fonts.medium, fontSize: 10, letterSpacing: 0.1 },
   badge: {
     position: 'absolute',
-    top: -3,
-    right: -9,
-    minWidth: 18,
-    height: 18,
+    top: -2,
+    right: 2,
+    minWidth: 17,
+    height: 17,
     borderRadius: 9,
-    paddingHorizontal: 5,
-    backgroundColor: '#FF453A',
+    paddingHorizontal: 4,
+    backgroundColor: '#FF7A70',
+    borderWidth: 2,
+    borderColor: 'rgba(28,28,31,1)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14, color: '#FFFFFF' },
+  badgeText: { fontFamily: fonts.medium, fontSize: 10, lineHeight: 12, color: '#FFFFFF' },
 });

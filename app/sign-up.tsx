@@ -81,12 +81,16 @@ export default function SignUp() {
                   />
                   <PillInput
                     prefix={cc}
-                    onPrefixPress={() => setCc((c) => (c === '+91' ? '+971' : '+91'))}
+                    onPrefixPress={() => {
+                      const next: CountryCode = cc === '+91' ? '+971' : '+91';
+                      setCc(next);
+                      setPhone((v) => v.slice(0, countryCodes.find((c) => c.code === next)!.digits));
+                    }}
                     value={phone}
-                    onChangeText={setPhone}
+                    // Digits only, capped at the country's length: 10 for India (+91), 9 for UAE (+971).
+                    onChangeText={(t) => setPhone(t.replace(/\D/g, '').slice(0, countryCodes.find((c) => c.code === cc)!.digits))}
                     placeholder="Mobile number"
                     keyboardType="phone-pad"
-                    maxLength={countryCodes.find((c) => c.code === cc)!.digits + 2}
                   />
                   <Pressable onPress={() => setAgreed((v) => !v)} style={styles.agree} accessibilityRole="checkbox" accessibilityState={{ checked: agreed }}>
                     <View style={[styles.box, agreed && { backgroundColor: colors.text, borderColor: colors.text }]}>

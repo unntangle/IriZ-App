@@ -32,7 +32,7 @@ export default function Sites() {
             >
               <IconBox name={s.kind === 'home' ? 'home-outline' : 'business-outline'} active={current} />
               <View style={{ flex: 1 }}>
-                <Text variant="body" style={{ fontSize: 14 }}>
+                <Text variant="body" style={{ fontSize: 15.5 }}>
                   {s.name}
                 </Text>
                 <Text variant="small">

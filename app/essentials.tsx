@@ -69,7 +69,7 @@ export default function EssentialsShield() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
             <IconBox name="repeat-outline" active={es.water.pumpOn} />
             <View style={{ flex: 1 }}>
-              <Text variant="body" style={{ fontSize: 13.5 }}>
+              <Text variant="body" style={{ fontSize: 15.5 }}>
                 Pump {es.water.pumpOn ? 'running' : 'off'}
               </Text>
               <Text variant="small">
@@ -88,7 +88,7 @@ export default function EssentialsShield() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <IconBox name="water-outline" tint={valve.secured ? colors.warning : colors.textSoft} />
               <View style={{ flex: 1 }}>
-                <Text variant="body" style={{ fontSize: 13.5 }}>
+                <Text variant="body" style={{ fontSize: 15.5 }}>
                   {valve.name}: {valve.secured ? 'closed' : 'open'}
                 </Text>
                 <Text variant="small">Closes by itself if a leak sensor trips</Text>

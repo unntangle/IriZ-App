@@ -2,10 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
-import { IrizAvatar, IrizOrb } from '@/components/IrizOrb';
+import { IrizOrb } from '@/components/IrizOrb';
 import { Text } from '@/components/Text';
 import { colors, fonts, noOutline, radius } from '@/theme';
-import { Logo } from '@/components/Logo';
 import { useHome } from '@/state/HomeContext';
 import type { ChatMessage } from '@/data/types';
 
@@ -52,10 +51,7 @@ export default function IrizChat() {
     <Screen>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={8}>
         <View style={styles.header}>
-          <Logo height={16} style={{ position: 'absolute', left: 16, top: 22 }} />
-          <View style={styles.avatar}>
-            <IrizAvatar size={30} />
-          </View>
+          <IrizOrb size={46} glow={false} animated />
           <View style={styles.nameRow}>
             <Text variant="label" style={{ fontSize: 13 }}>
               IriZ
@@ -73,7 +69,7 @@ export default function IrizChat() {
           ListFooterComponent={
             irizThinking ? (
               <View style={[styles.bubble, styles.theirs, { flexDirection: 'row', gap: 8, alignItems: 'center' }]}>
-                <IrizOrb size={14} glow={false} listening />
+                <IrizOrb size={18} glow={false} listening />
                 <Text variant="small">Working on it…</Text>
               </View>
             ) : undefined
@@ -151,7 +147,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
-  online: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#30D158' },
+  online: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#7FD9A0' },
   micBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.surfaceActive, alignItems: 'center', justifyContent: 'center' },
   list: { paddingHorizontal: 14, paddingTop: 14, paddingBottom: 12, gap: 8 },
   // iMessage-like bubbles: brand purple for you, graphite for IriZ.

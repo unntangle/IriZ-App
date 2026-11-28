@@ -4,8 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { IrizOrb } from '@/components/IrizOrb';
-import { Toast } from '@/components/Toast';
-import { Bar, Card, IconBox, money, Pill, ScreenHeader, Stat, Switch, type IconName } from '@/components/ui';
+import { HomeHeader } from '@/components/HomeHeader';
+import { Bar, Card, IconBox, money, Pill, Stat, Switch, type IconName } from '@/components/ui';
 import { colors } from '@/theme';
 import { useHome } from '@/state/HomeContext';
 import type { TariffBand } from '@/data/types';
@@ -65,8 +65,8 @@ export default function BillGuardian() {
 
   return (
     <Screen>
-      <ScreenHeader title="Bill Guardian" />
-      <ScrollView contentContainerStyle={{ paddingBottom: 48 }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 96 }}>
+        <HomeHeader title="Energy" subtitle="Bill Guardian" />
         <Card>
           <Text variant="small">Saved this month</Text>
           <Text variant="title" style={{ fontSize: 34, color: colors.lavender }}>
@@ -114,7 +114,7 @@ export default function BillGuardian() {
             <View key={s.id} style={styles.shiftRow}>
               <IconBox name={s.icon as IconName} active={s.auto} />
               <View style={{ flex: 1 }}>
-                <Text variant="body" style={{ fontSize: 13.5 }}>
+                <Text variant="body" style={{ fontSize: 15.5 }}>
                   {s.name}
                 </Text>
                 <Text variant="small">{s.window}</Text>
@@ -161,7 +161,6 @@ export default function BillGuardian() {
           Demo figures. Live numbers come from your energy meter once it is connected.
         </Text>
       </ScrollView>
-      <Toast />
     </Screen>
   );
 }

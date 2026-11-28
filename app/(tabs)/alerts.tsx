@@ -40,12 +40,12 @@ function AlertRow({ alert, onFix }: { alert: HomeAlert; onFix: () => void }) {
       />
       <View style={{ flex: 1 }}>
         <View style={styles.titleRow}>
-          <Text variant="body" style={{ fontSize: 15.5, fontFamily: 'PlusJakartaSans_500Medium', flex: 1 }} numberOfLines={1}>
+          <Text variant="body" style={{ fontSize: 16, fontFamily: 'PlusJakartaSans_400Regular', flex: 1 }} numberOfLines={1}>
             {alert.title}
           </Text>
           <Text variant="tiny">{alert.time}</Text>
         </View>
-        <Text variant="small" numberOfLines={2} style={{ marginTop: 1 }}>
+        <Text variant="small" numberOfLines={2} style={{ marginTop: 2, fontSize: 14, lineHeight: 19, color: 'rgba(235,235,245,0.5)' }}>
           {resolved && alert.fix ? 'Done · locked by you' : alert.detail}
         </Text>
       </View>
@@ -66,9 +66,9 @@ export default function Alerts() {
   return (
     <Screen>
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-        <HomeHeader onSearch={() => router.push('/iriz')} />
+        <HomeHeader />
         <Text variant="small" style={styles.section}>
-          TODAY
+          Today
         </Text>
         <View style={styles.group}>
           {alerts.map((a, i) => (
@@ -84,10 +84,10 @@ export default function Alerts() {
 }
 
 const styles = StyleSheet.create({
-  section: { marginHorizontal: 32, marginBottom: 7, fontSize: 12.5, letterSpacing: 0.4 },
-  group: { marginHorizontal: 16, backgroundColor: colors.surface, borderRadius: radius.lg, paddingHorizontal: 14 },
+  section: { marginHorizontal: 22, marginBottom: 8, fontSize: 13.5, fontFamily: 'PlusJakartaSans_500Medium', color: 'rgba(235,235,245,0.55)' },
+  group: { marginHorizontal: 16, backgroundColor: colors.surface, borderRadius: 26, paddingHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  sep: { height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(84,84,88,0.6)', marginLeft: 48 },
+  sep: { height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.08)', marginLeft: 48 },
   fix: { backgroundColor: colors.text, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 6 },
 });

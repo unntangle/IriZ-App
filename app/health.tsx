@@ -33,7 +33,7 @@ export default function DeviceHealth() {
                 tint={h.status === 'ok' ? colors.success : h.status === 'warning' ? colors.warning : colors.danger}
               />
               <View style={{ flex: 1 }}>
-                <Text variant="body" style={{ fontSize: 13.5 }}>
+                <Text variant="body" style={{ fontSize: 15.5 }}>
                   {h.name}
                 </Text>
                 <Text variant="small">{h.note}</Text>

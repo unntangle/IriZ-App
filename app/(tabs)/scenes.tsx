@@ -18,7 +18,7 @@ export default function Scenes() {
   return (
     <Screen>
       <ScrollView contentContainerStyle={{ paddingBottom: 96 }}>
-        <HomeHeader onSearch={() => router.push('/iriz')} />
+        <HomeHeader />
         <View style={styles.grid}>
           {scenes.map((scene) => (
             <Tile

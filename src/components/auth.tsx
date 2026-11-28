@@ -55,10 +55,11 @@ export function GlassChip({ icon, label }: { icon: IconName; label: string }) {
   );
 }
 
-export function SignInHero({ children }: { children?: React.ReactNode }) {
+/** `compact` shrinks the photo while the keyboard is open, so the form rises without the page scrolling. */
+export function SignInHero({ children, compact }: { children?: React.ReactNode; compact?: boolean }) {
   const { height } = useWindowDimensions();
   return (
-    <PhotoHero uri={IMG.signInHero} height={Math.min(height * 0.56, 500)}>
+    <PhotoHero uri={IMG.signInHero} height={compact ? Math.min(height * 0.3, 260) : Math.min(height * 0.56, 500)}>
       {children}
     </PhotoHero>
   );
@@ -189,13 +190,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     gap: 10,
   },
+  // Focus: a crisp brighter edge, no glow.
   pillFocused: {
-    borderColor: 'rgba(201,166,255,0.75)',
-    backgroundColor: 'rgba(123,44,191,0.12)',
-    shadowColor: colors.violet,
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 0 },
+    borderColor: 'rgba(255,255,255,0.45)',
+    backgroundColor: 'rgba(255,255,255,0.09)',
   },
   prefix: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 10, borderRightWidth: 1, borderRightColor: HAIRLINE },
   prefixText: { fontFamily: fonts.medium, fontSize: 15, color: colors.text },

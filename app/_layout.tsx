@@ -49,10 +49,10 @@ export default function RootLayout() {
           <Stack.Screen name="sign-up" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="space/[id]" options={{ animation: 'slide_from_right' }} />
-          {['energy', 'essentials', 'care', 'digest', 'members', 'health', 'requests'].map((name) => (
+          {['essentials', 'care', 'digest', 'members', 'health', 'requests'].map((name) => (
             <Stack.Screen key={name} name={name} options={{ animation: 'slide_from_right' }} />
           ))}
-          <Stack.Screen name="menu" options={{ animation: 'slide_from_left' }} />
+          <Stack.Screen name="menu" options={{ presentation: 'modal' }} />
           <Stack.Screen name="sites" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         </Stack>
       </HomeProvider>

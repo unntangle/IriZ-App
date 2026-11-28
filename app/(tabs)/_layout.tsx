@@ -20,9 +20,10 @@ export default function TabsLayout() {
         <Tabs.Screen name="spaces" />
         <Tabs.Screen name="scenes" />
         <Tabs.Screen name="iriz" />
+        <Tabs.Screen name="energy" />
         <Tabs.Screen name="alerts" />
       </Tabs>
-      <Toast />
+      <Toast aboveTabBar />
     </View>
   );
 }

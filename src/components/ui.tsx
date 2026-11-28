@@ -2,10 +2,10 @@ import React from 'react';
 import { Pressable, StyleSheet, View, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { colors, radius } from '@/theme';
+import { colors, fonts, radius } from '@/theme';
 import { Text } from './Text';
-import { Logo } from './Logo';
-import { AppIcon, sys } from './AppIcon';
+import { IrizAvatar } from './IrizOrb';
+import { AppIcon, alpha, sys } from './AppIcon';
 
 export type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -13,11 +13,16 @@ export type IconName = keyof typeof Ionicons.glyphMap;
 export function ScreenHeader({ title, right }: { title: string; right?: React.ReactNode }) {
   return (
     <View style={styles.header}>
-      <Pressable onPress={() => (router.canGoBack() ? router.back() : router.navigate('/menu'))} hitSlop={10} accessibilityLabel="Back">
-        <Ionicons name="chevron-back" size={20} color={colors.text} />
+      <Pressable
+        onPress={() => (router.canGoBack() ? router.back() : router.navigate('/menu'))}
+        hitSlop={10}
+        style={styles.backBtn}
+        accessibilityLabel="Back"
+      >
+        <Ionicons name="chevron-back" size={21} color={colors.text} />
       </Pressable>
       <Text variant="screenTitle">{title}</Text>
-      <View style={{ minWidth: 20, alignItems: 'flex-end' }}>{right ?? <Logo height={18} />}</View>
+      <View style={{ minWidth: 20, alignItems: 'flex-end' }}>{right ?? <IrizAvatar size={28} />}</View>
     </View>
   );
 }
@@ -33,19 +38,19 @@ export function Card({ children, style, title, action }: { children: React.React
     }
     return child;
   });
-  return (
-    <View style={[styles.card, style]}>
-      {title ? (
-        <View style={styles.cardHead}>
-          <Text variant="label" style={{ fontSize: 13 }}>
-            {title}
-          </Text>
+  // Settings-style group: the title sits above the card, the card is a large rounded panel.
+  if (title) {
+    return (
+      <View style={{ marginTop: 22 }}>
+        <View style={styles.groupHead}>
+          <Text style={styles.groupTitle}>{title}</Text>
           {action}
         </View>
-      ) : null}
-      {kids}
-    </View>
-  );
+        <View style={[styles.card, style, { marginTop: 0 }]}>{kids}</View>
+      </View>
+    );
+  }
+  return <View style={[styles.card, style]}>{kids}</View>;
 }
 
 export function Stat({ label, value, note, accent }: { label: string; value: string; note?: string; accent?: boolean }) {
@@ -75,9 +80,9 @@ export function Bar({ pct, color = colors.lavenderMid, height = 6 }: { pct: numb
 export function Pill({ text, tone = 'neutral' }: { text: string; tone?: 'neutral' | 'good' | 'warn' | 'bad' | 'accent' }) {
   const map = {
     neutral: [colors.surfaceActive, colors.textSoft],
-    good: ['rgba(48,209,88,0.16)', sys.green],
-    warn: ['rgba(255,159,10,0.16)', sys.orange],
-    bad: ['rgba(255,69,58,0.16)', sys.red],
+    good: [alpha(sys.green, 0.14), sys.green],
+    warn: [alpha(sys.orange, 0.14), sys.orange],
+    bad: [alpha(sys.red, 0.14), sys.red],
     accent: ['rgba(123,44,191,0.25)', colors.lavender],
   } as const;
   const [bg, fg] = map[tone];
@@ -96,7 +101,7 @@ export function Switch({ value, onChange }: { value: boolean; onChange: (v: bool
       onPress={() => onChange(!value)}
       accessibilityRole="switch"
       accessibilityState={{ checked: value }}
-      style={[styles.switch, value && { backgroundColor: sys.green }]}
+      style={[styles.switch, value && { backgroundColor: '#2EAF6A' }]}
     >
       <View style={[styles.knob, value && { alignSelf: 'flex-end' }]} />
     </Pressable>
@@ -105,7 +110,8 @@ export function Switch({ value, onChange }: { value: boolean; onChange: (v: bool
 
 /** Settings-style icon tile. Pass active={false} for the grey "off" state. */
 export function IconBox({ name, active, tint }: { name: IconName; active?: boolean; tint?: string }) {
-  return <AppIcon name={name} size={30} color={tint} muted={active === false} />;
+  // Same 36 pt icon column and 22 pt line glyph as the menu and Alerts rows.
+  return <AppIcon name={name} size={30} color={tint} muted={active === false} style={{ width: 36 }} />;
 }
 
 /** Tappable list row used on the System hub and feature screens. */
@@ -142,23 +148,45 @@ export function NavRow({ icon, title, subtitle, value, onPress, divider }: NavRo
 export const money = (currency: string, n: number) => `${currency === 'AED' ? 'AED ' : currency}${n.toLocaleString()}`;
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
-  card: { marginHorizontal: 16, marginTop: 12, backgroundColor: colors.surface, borderRadius: radius.lg, padding: 14, gap: 10 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 6, paddingBottom: 6 },
+  // Card: graphite with a hairline edge.
+  // Settings-style card: large radius, flat charcoal panel.
+  card: {
+    marginHorizontal: 16,
+    marginTop: 12,
+    backgroundColor: colors.surface,
+    borderRadius: 26,
+    padding: 16,
+    gap: 10,
+  },
+  groupHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 34, marginBottom: 10 },
+  groupTitle: { fontFamily: fonts.medium, fontSize: 13.5, color: 'rgba(235,235,245,0.55)' },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.surfaceHigh,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
   cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   stat: { flex: 1 },
-  // iOS switch geometry: 51 x 31 track, 27 pt knob with a soft shadow.
-  switch: { width: 51, height: 31, borderRadius: 16, backgroundColor: 'rgba(120,120,128,0.32)', padding: 2, justifyContent: 'center' },
+  // Compact switch: 42 x 25 track, 21 pt knob with a soft shadow.
+  switch: { width: 42, height: 25, borderRadius: 13, backgroundColor: 'rgba(120,120,128,0.32)', padding: 2, justifyContent: 'center' },
   knob: {
-    width: 27,
-    height: 27,
-    borderRadius: 14,
+    width: 21,
+    height: 21,
+    borderRadius: 11,
     backgroundColor: '#FFFFFF',
     shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 2.5,
+    shadowOffset: { width: 0, height: 1 },
     elevation: 2,
   },
   navRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 7, minHeight: 44 },
-  divider: { position: 'absolute', top: -5.5, left: 42, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(84,84,88,0.6)' },
+  divider: { position: 'absolute', top: -5.5, left: 42, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.08)' },
 });

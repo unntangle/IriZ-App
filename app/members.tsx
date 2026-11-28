@@ -5,6 +5,7 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { Toast } from '@/components/Toast';
 import { Card, IconBox, Pill, ScreenHeader, type IconName } from '@/components/ui';
+import { Avatar } from '@/components/AppIcon';
 import { colors, fonts, noOutline, radius } from '@/theme';
 import { useHome } from '@/state/HomeContext';
 import type { Role } from '@/data/types';
@@ -124,10 +125,10 @@ export default function Members() {
         <Card>
           {members.map((m) => (
             <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 }}>
-              <IconBox name={ROLE[m.role].icon} active={m.role === 'owner'} />
+              <Avatar name={m.name} icon={m.role === 'guest' ? 'time' : undefined} />
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Text variant="body" style={{ fontSize: 13.5 }}>
+                  <Text variant="body" style={{ fontSize: 15.5 }}>
                     {m.name}
                   </Text>
                   {m.you ? <Pill text="You" tone="accent" /> : null}

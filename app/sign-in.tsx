@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '@/components/Text';
@@ -9,6 +9,7 @@ import { CircleButton, OrDivider, PillInput, PrimaryPill, SignInHero } from '@/c
 import { colors, fonts } from '@/theme';
 import { countryCodes, CountryCode, requestOtp, verifyOtp } from '@/services/auth';
 import { useHome } from '@/state/HomeContext';
+import { useKeyboardOpen } from '@/hooks/useKeyboardOpen';
 
 type Mode = 'phone' | 'email' | 'otp';
 
@@ -21,6 +22,7 @@ export default function SignIn() {
   const [otp, setOtp] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
+  const keyboardOpen = useKeyboardOpen();
 
   const enterApp = () => {
     signIn();
@@ -53,9 +55,15 @@ export default function SignIn() {
 
   return (
     <View style={styles.root}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" bounces={false}>
-          <SignInHero />
+      {/* No keyboard-avoiding scroll: the photo shrinks instead, so the logo and title never slide under the status bar. */}
+      <ScrollView
+        contentContainerStyle={{ flexGrow: 1 }}
+        keyboardShouldPersistTaps="handled"
+        bounces={false}
+        scrollEnabled={!keyboardOpen}
+        automaticallyAdjustKeyboardInsets={false}
+      >
+          <SignInHero compact={keyboardOpen} />
 
           <SafeAreaView edges={['bottom']} style={styles.body}>
             <View style={styles.logoWrap}>
@@ -74,12 +82,16 @@ export default function SignIn() {
               {mode === 'phone' && (
                 <PillInput
                   prefix={cc}
-                  onPrefixPress={() => setCc((c) => (c === '+91' ? '+971' : '+91'))}
+                  onPrefixPress={() => {
+                    const next: CountryCode = cc === '+91' ? '+971' : '+91';
+                    setCc(next);
+                    setPhone((v) => v.slice(0, countryCodes.find((c) => c.code === next)!.digits));
+                  }}
                   value={phone}
-                  onChangeText={setPhone}
+                  // Digits only, capped at the country's length: 10 for India (+91), 9 for UAE (+971).
+                  onChangeText={(t) => setPhone(t.replace(/\D/g, '').slice(0, countryCodes.find((c) => c.code === cc)!.digits))}
                   placeholder="Mobile number"
                   keyboardType="phone-pad"
-                  maxLength={countryCodes.find((c) => c.code === cc)!.digits + 2}
                   returnKeyType="done"
                   onSubmitEditing={submit}
                 />
@@ -150,8 +162,7 @@ export default function SignIn() {
               </Text>
             </View>
           </SafeAreaView>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </ScrollView>
       <Toast />
     </View>
   );

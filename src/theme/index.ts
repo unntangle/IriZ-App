@@ -1,12 +1,13 @@
 // uBIQ IriZ design tokens — taken from ubiqautomation.com/iriz-app
 export const colors = {
-  bg: '#050507',
-  bgPhone: '#000000',
+  bg: '#111113',
+  bgPhone: '#111113',
   // Apple dark-mode grouped backgrounds and separators.
-  surface: '#1C1C1E',
-  surfaceLow: '#151517',
-  surfaceHigh: '#2C2C2E',
-  surfaceActive: '#3A3A3C',
+  // Neutral warm graphite: calm and premium, with violet kept for small accents only.
+  surface: '#1E1E21',
+  surfaceLow: '#18181B',
+  surfaceHigh: '#2A2A2E',
+  surfaceActive: '#333338',
   border: 'rgba(84,84,88,0.42)',
   borderStrong: 'rgba(84,84,88,0.7)',
 
@@ -25,9 +26,9 @@ export const colors = {
   bubbleUser: '#E9E6E1',
   bubbleIriz: '#262628',
 
-  success: '#30D158',
-  warning: '#FF9F0A',
-  danger: '#FF453A',
+  success: '#7FD9A0',
+  warning: '#F6AE5B',
+  danger: '#FF7A70',
 };
 
 /** Removes the browser focus outline on web; focus is shown by our own border instead. */

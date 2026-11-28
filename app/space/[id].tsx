@@ -7,7 +7,7 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { DeviceCard } from '@/components/DeviceCard';
 import { Toast } from '@/components/Toast';
-import { Logo } from '@/components/Logo';
+import { IrizAvatar } from '@/components/IrizOrb';
 import { colors, radius } from '@/theme';
 import { useHome } from '@/state/HomeContext';
 
@@ -48,7 +48,7 @@ export default function SpaceDetail() {
             <Pressable onPress={() => router.back()} style={styles.back} hitSlop={10} accessibilityLabel="Back">
               <Ionicons name="chevron-back" size={20} color={colors.text} />
             </Pressable>
-            <Logo height={16} />
+            <IrizAvatar size={30} />
           </View>
           <View style={styles.heroText}>
             <Text variant="title" style={{ fontSize: 28 }}>

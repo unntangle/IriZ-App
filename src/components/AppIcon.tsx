@@ -1,29 +1,36 @@
 import React from 'react';
-import { StyleSheet, View, ViewStyle } from 'react-native';
+import { StyleSheet, Text as RNText, View, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-// Apple system colours (dark appearance).
+// uBIQ signature palette: soft, slightly desaturated hues that sit calmly on near-black.
+// Icons are drawn duotone (tinted glass tile + pastel glyph) rather than as solid tiles.
 export const sys = {
-  red: '#FF453A',
-  orange: '#FF9F0A',
-  yellow: '#FFD60A',
-  green: '#30D158',
-  mint: '#63E6E2',
-  teal: '#40C8E0',
-  cyan: '#64D2FF',
-  blue: '#0A84FF',
-  indigo: '#5E5CE6',
-  purple: '#BF5AF2',
-  pink: '#FF375F',
-  brown: '#AC8E68',
-  gray: '#8E8E93',
+  red: '#FF7A70',
+  orange: '#F6AE5B',
+  yellow: '#F5CF6A',
+  green: '#7FD9A0',
+  mint: '#7EE0D2',
+  teal: '#6FD3D0',
+  cyan: '#82D4F2',
+  blue: '#86AEFF',
+  indigo: '#9C9CFF',
+  purple: '#C39BFF',
+  pink: '#FF8FB4',
+  brown: '#D8B88C',
+  gray: '#A9A6B8',
   gray3: '#48484A',
-  gray5: '#2C2C2E',
-  brand: '#8E4BD9',
+  gray5: '#232229',
+  brand: '#B993FF',
 } as const;
+
+/** Hex colour with alpha, for tinted fills and rims. */
+export function alpha(hex: string, a: number) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
 
 // One colour per meaning, so the same idea always looks the same across the app.
 const RULES: [RegExp, string][] = [
@@ -62,9 +69,16 @@ export function filled(name: string): IconName {
   return (base in Ionicons.glyphMap ? base : name) as IconName;
 }
 
+/** Prefer the thin outline glyph: line icons in neutral circles read calmer and more premium. */
+export function outline(name: string): IconName {
+  const base = name.replace(/-outline$/, '');
+  const o = `${base}-outline`;
+  return (o in Ionicons.glyphMap ? o : base in Ionicons.glyphMap ? base : name) as IconName;
+}
+
 /**
- * Settings-style icon: a continuous-corner tile in a system colour with a white filled glyph
- * and a faint top light. `muted` draws the "off" state used for devices and paused automations.
+ * Plain line icon, as in the menu: a thin outline glyph with no tile or circle behind it.
+ * The box keeps `size` for alignment. `color` tints the glyph (used sparingly, e.g. urgent alerts).
  */
 export function AppIcon({
   name,
@@ -79,30 +93,64 @@ export function AppIcon({
   muted?: boolean;
   style?: ViewStyle;
 }) {
-  const bg = muted ? sys.gray5 : (color ?? iconColor(name));
   return (
-    <View style={[{ width: size, height: size, borderRadius: size * 0.235, backgroundColor: bg, overflow: 'hidden' }, styles.center, style]}>
-      {!muted ? (
-        <LinearGradient
-          colors={['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']}
-          start={{ x: 0.5, y: 0 }}
-          end={{ x: 0.5, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
-      ) : null}
-      <Ionicons name={filled(name)} size={size * 0.58} color={muted ? 'rgba(235,235,245,0.6)' : '#FFFFFF'} />
+    <View style={[{ width: size, height: size }, styles.center, style]}>
+      <Ionicons
+        name={outline(name)}
+        size={Math.round(size * 0.74)}
+        color={muted ? 'rgba(235,235,245,0.4)' : (color ?? 'rgba(235,235,245,0.82)')}
+      />
     </View>
   );
 }
 
-/** Round variant (Apple Home accessory style): solid colour when on, dark when off. */
-export function AccessoryIcon({ name, on, color, size = 40 }: { name: IconName | string; on: boolean; color?: string; size?: number }) {
-  const c = color ?? iconColor(name);
+/** Device icon: when on, an inverted light disc with a dark glyph; when off, a quiet neutral circle. */
+export function AccessoryIcon({ name, on, size = 40 }: { name: IconName | string; on: boolean; color?: string; size?: number }) {
   return (
-    <View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: on ? c : sys.gray5 }, styles.center]}>
-      <Ionicons name={filled(name)} size={size * 0.5} color={on ? '#FFFFFF' : 'rgba(235,235,245,0.6)'} />
+    <View
+      style={[
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: on ? '#F2F2F5' : 'rgba(255,255,255,0.075)',
+        },
+        styles.center,
+      ]}
+    >
+      <Ionicons name={outline(name)} size={size * 0.48} color={on ? '#141416' : 'rgba(235,235,245,0.6)'} />
     </View>
   );
+}
+
+/** Member avatar: initials on a soft graphite gradient. Guest passes get a clock glyph. */
+export function Avatar({ name, size = 38, icon }: { name: string; size?: number; icon?: IconName | string }) {
+  const initials = name
+    .replace(/\(.*?\)/g, '')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('');
+  return (
+    <LinearGradient
+      colors={['#6E6A7A', '#45424F']}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={[{ width: size, height: size, borderRadius: size / 2 }, styles.center]}
+    >
+      {icon ? (
+        <Ionicons name={filled(icon)} size={size * 0.48} color="#FFFFFF" />
+      ) : (
+        <AvatarText size={size}>{initials}</AvatarText>
+      )}
+    </LinearGradient>
+  );
+}
+
+function AvatarText({ children, size }: { children: React.ReactNode; size: number }) {
+  // Plain RN Text so the app's default text variant does not override the size.
+  return <RNText style={{ color: '#FFFFFF', fontFamily: 'PlusJakartaSans_500Medium', fontSize: size * 0.4, letterSpacing: 0.3 }}>{children}</RNText>;
 }
 
 const styles = StyleSheet.create({
