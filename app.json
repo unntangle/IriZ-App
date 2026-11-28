@@ -10,16 +10,40 @@
     "backgroundColor": "#050507",
     "newArchEnabled": true,
     "ios": {
-      "bundleIdentifier": "com.ubiqautomation.iriz",
-      "supportsTablet": false
+      "bundleIdentifier": "com.gokulsridharan.iriz",
+      "supportsTablet": false,
+      "appleTeamId": "TZC9GCQ589"
     },
     "android": {
       "package": "com.ubiqautomation.iriz",
       "edgeToEdgeEnabled": true
     },
-    "plugins": ["expo-router", "expo-font"],
+    "plugins": [
+      "expo-router",
+      "expo-font"
+    ],
     "experiments": {
       "typedRoutes": false
-    }
+    },
+    "runtimeVersion": "0.1.0",
+    "updates": {
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0,
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      },
+      "url": "https://u.expo.dev/11f61f5b-58e9-4c85-acb8-c3ebdc4ae7fe"
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "11f61f5b-58e9-4c85-acb8-c3ebdc4ae7fe"
+      }
+    },
+    "owner": "ubiq-iriz"
   }
 }

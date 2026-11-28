@@ -14,7 +14,7 @@ function Logo({ size, eyes, look, glow }: { size: number; eyes?: Animated.Value;
   const r = h * 0.42;
   const step = size * 0.018; // each ring of the inner glow
   const eyeW = size * 0.12;
-  const eyeH = size * 0.22;
+  const eyeH = size * 0.29;
   const eyeScale = eyes ?? new Animated.Value(1);
   const lookV = look ?? new Animated.Value(0);
 
