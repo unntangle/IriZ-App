@@ -9,6 +9,7 @@ import { useHome } from '@/state/HomeContext';
 import { type IconName } from '@/components/ui';
 import { Avatar } from '@/components/AppIcon';
 import { Toast } from '@/components/Toast';
+import { useLiveDemo } from '@/services/liveDemo';
 
 type Row = { icon: IconName; title: string; value?: string; onPress: () => void; danger?: boolean };
 type Group = { title: string; rows: Row[] };
@@ -38,6 +39,7 @@ function MenuRow({ row, first }: { row: Row; first: boolean }) {
 // Menu as a sheet: profile card, place card with a quick action, grouped lists, and a floating search.
 export default function Menu() {
   const { system, devices, showToast, signOut, features, site, currency } = useHome();
+  const { code: liveCode } = useLiveDemo();
   const [query, setQuery] = useState('');
   const insets = useSafeAreaInsets();
   // Only the search bar follows the keyboard (no whole-screen layout animation), so it moves crisply.
@@ -96,6 +98,17 @@ export default function Menu() {
           { icon: 'shield-checkmark-outline', title: 'Warranties', value: `${system.warrantiesExpiring} expiring`, onPress: () => showToast('Warranty list coming soon') },
           { icon: 'document-text-outline', title: 'Drawings', value: system.drawings, onPress: () => showToast('Opening drawings needs the cloud API') },
           { icon: 'construct-outline', title: 'Last service', value: system.lastService, onPress: () => showToast('Your uBIQ team has been notified') },
+        ],
+      },
+      {
+        title: 'Presentation',
+        rows: [
+          {
+            icon: 'tv-outline',
+            title: 'Live demo screen',
+            value: liveCode ? 'Connected' : 'Off',
+            onPress: () => router.push('/live'),
+          },
         ],
       },
       {

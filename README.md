@@ -9,6 +9,8 @@ Plus Jakarta Sans, and the Spaces / Scenes / IriZ / Alerts / System tabs.
 ```bash
 cd iriz-app
 npm install
+nvm use                         # uses Node 24.3.0 from .nvmrc
+npm run dev                     # start the Expo development server
 npx expo install --fix      # aligns package versions with your installed Expo SDK
 npx expo start              # press i (iOS simulator), a (Android emulator), or scan the QR with Expo Go
 ```

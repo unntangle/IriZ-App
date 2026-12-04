@@ -76,7 +76,7 @@ function describeScene(scene: Scene): string {
     case 'goodnight':
       return 'Goodnight. Lights are off, the main door is locked and the bedroom AC is at 24°C.';
     case 'morning':
-      return 'Morning! Curtains are open and the kitchen lights are on.';
+      return 'Good morning! Curtains are open and the lights are on.';
     case 'leave':
       return 'All set. Lights and ACs are off and the doors are locked. Have a good day.';
     default:

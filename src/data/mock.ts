@@ -55,10 +55,14 @@ const lightsIn = (spaceIds: string[], on: boolean) =>
 export const scenes: Scene[] = [
   {
     id: 'morning', name: 'Morning', icon: 'sunny-outline', gradient: ['#6B5A3E', '#1E1912'], image: IMG.morning,
-    description: 'Curtains open and kitchen lights on',
+    description: 'Curtains open and lights on',
     actions: [
       { type: 'level', deviceId: 'liv-curtain', level: 100 },
       { type: 'level', deviceId: 'mb-curtain', level: 100 },
+      { type: 'power', deviceId: 'liv-main', on: true },
+      { type: 'level', deviceId: 'liv-main', level: 80 },
+      { type: 'power', deviceId: 'mb-main', on: true },
+      { type: 'level', deviceId: 'mb-main', level: 60 },
       { type: 'power', deviceId: 'kit-main', on: true },
     ],
   },

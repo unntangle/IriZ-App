@@ -1,4 +1,5 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from 'react';
+import { Platform } from 'react-native';
 import type {
   CareProfile,
   ChatMessage,
@@ -15,6 +16,7 @@ import type {
 import { welcomeMessages } from '@/data/mock';
 import { homeApi, type HomeSnapshot } from '@/services/homeApi';
 import { applyActions, checkActions } from '@/services/safety';
+import { livePhoneSpeaks, publishLive, useLiveDemo, type LiveEvent } from '@/services/liveDemo';
 import { iriz } from '@/services/iriz';
 
 interface State {
@@ -111,7 +113,8 @@ interface HomeContextValue extends State {
   /** Runs actions through the safety rails; returns reasons for anything blocked. */
   run: (actions: DeviceAction[], opts?: { sceneId?: string; toast?: string }) => Promise<string[]>;
   runScene: (sceneId: string) => Promise<void>;
-  askIriz: (text: string) => Promise<void>;
+  /** Ask IriZ; resolves with IriZ's reply (spoken aloud for voice commands). */
+  askIriz: (text: string) => Promise<string | undefined>;
   fixAlert: (alert: HomeAlert) => Promise<void>;
   showToast: (text?: string) => void;
   devicesIn: (spaceId: string) => Device[];
@@ -145,6 +148,23 @@ export function HomeProvider({ children }: { children: React.ReactNode }) {
 
   const showToast = useCallback((text?: string) => dispatch({ type: 'toast', text }), []);
 
+  // IriZ Live: mirror the home onto the demo screen when one is linked (Menu > Live demo screen).
+  const live = useLiveDemo();
+  const liveEvent = useRef<LiveEvent | undefined>(undefined);
+  const owner = state.features?.members?.find((m) => m.role === 'owner');
+  const liveName = `${owner?.name?.split(' ')[0] ?? 'IriZ'}'s ${Platform.OS === 'ios' ? 'iPhone' : 'phone'}`;
+  useEffect(() => {
+    liveEvent.current = undefined; // a newly linked screen starts clean, without the last command
+  }, [live.code]);
+  useEffect(() => {
+    if (!live.code) return;
+    // the screen shows the same conversation as the IriZ tab (welcome message left out)
+    const history = state.messages
+      .filter((m) => !m.id.startsWith('w'))
+      .map((m): [string, string] => [m.from === 'user' ? 'u' : 'i', m.text]);
+    publishLive(state.devices, liveEvent.current, liveName, history);
+  }, [live.code, state.devices, state.messages, liveName]);
+
   const switchSite = useCallback(async (siteId: string) => {
     const snap = await homeApi.getSnapshot(siteId);
     dispatch({ type: 'loaded', siteId, snap });
@@ -168,6 +188,7 @@ export function HomeProvider({ children }: { children: React.ReactNode }) {
     async (sceneId: string) => {
       const scene = state.scenes.find((s) => s.id === sceneId);
       if (!scene) return;
+      liveEvent.current = { k: newId('s'), q: scene.name, r: `${scene.name} is on. ${scene.description}.`, s: scene.id };
       await run(scene.actions, { sceneId, toast: `${scene.name} is on` });
     },
     [state.scenes, run],
@@ -179,7 +200,7 @@ export function HomeProvider({ children }: { children: React.ReactNode }) {
   const askIriz = useCallback(
     async (text: string) => {
       const trimmed = text.trim();
-      if (!trimmed) return;
+      if (!trimmed) return undefined;
       dispatch({ type: 'message', message: { id: newId(), from: 'user', text: trimmed, at: Date.now() } });
       dispatch({ type: 'thinking', value: true });
       try {
@@ -198,7 +219,9 @@ export function HomeProvider({ children }: { children: React.ReactNode }) {
         const replyText = blocked.length
           ? `${reply.text}\n\nI couldn't change everything: ${blocked.join('; ')}.`
           : reply.text;
+        liveEvent.current = { k: newId('q'), q: trimmed, r: replyText, s: reply.sceneId, ...(livePhoneSpeaks() ? { sp: 1 } : {}) };
         dispatch({ type: 'message', message: { id: newId(), from: 'iriz', text: replyText, at: Date.now() } });
+        return replyText;
       } finally {
         dispatch({ type: 'thinking', value: false });
       }

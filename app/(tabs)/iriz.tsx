@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useKeyboardLift } from '@/hooks/useKeyboardOpen';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { IrizOrb } from '@/components/IrizOrb';
@@ -7,6 +8,8 @@ import { Text } from '@/components/Text';
 import { colors, fonts, noOutline, radius } from '@/theme';
 import { useHome } from '@/state/HomeContext';
 import type { ChatMessage } from '@/data/types';
+import { useVoice } from '@/services/voice';
+import { setPhoneSpeaks } from '@/services/liveDemo';
 
 const HOME_SUGGESTIONS = ['Good morning', 'Set up movie mode in the living room', 'How much did I spend on electricity?', "How's Amma?", 'Is the main door locked?', 'Goodnight'];
 const BUSINESS_SUGGESTIONS = ['Open clinic', 'Close clinic', 'Is the front shutter locked?', 'How much energy did we use today?', 'Set AC to 24 in reception'];
@@ -27,8 +30,24 @@ export default function IrizChat() {
   const SUGGESTIONS = site?.kind === 'business' ? BUSINESS_SUGGESTIONS : HOME_SUGGESTIONS;
   const [draft, setDraft] = useState('');
   const [typing, setTyping] = useState(false);
-  const [listening, setListening] = useState(false);
   const list = useRef<FlatList<ChatMessage>>(null);
+  // lift the chat so the message bar sits right on top of the keyboard (the tab bar sits below this screen)
+  const keyboard = useKeyboardLift(6);
+  const voice = useVoice({ onCommand: askIriz, onSpeaking: setPhoneSpeaks });
+  const listening = voice.state === 'listening' || voice.state === 'hearing';
+  const voiceLine =
+    voice.error ??
+    (voice.state === 'hearing'
+      ? voice.heard
+      : voice.state === 'thinking'
+        ? 'Working on it…'
+        : voice.state === 'speaking'
+          ? 'IriZ is speaking'
+          : voice.state === 'listening'
+            ? voice.handsFree
+              ? 'Listening. Say “Hey IriZ, good morning”'
+              : 'Listening…'
+            : null);
 
   useEffect(() => {
     const t = setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50);
@@ -40,25 +59,46 @@ export default function IrizChat() {
     askIriz(text);
   };
 
-  // Voice: start recording here, stream to speech-to-text (Sarvam for Tamil/Hindi, a cloud service for Arabic),
-  // then call send(transcript). For now the mic opens the keyboard so the flow can be tested.
+  // Mic: say one command and IriZ answers out loud (no wake word needed).
+  // Without the voice modules in this build, the mic opens the keyboard (use iOS dictation).
   const onMic = () => {
-    setListening((v) => !v);
-    setTyping(true);
+    if (voice.supported) void voice.listenOnce();
+    else setTyping(true);
   };
 
   return (
     <Screen>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={8}>
+      <View ref={keyboard.ref} style={{ flex: 1, paddingBottom: keyboard.lift }}>
         <View style={styles.header}>
-          <IrizOrb size={46} glow={false} animated />
+          <IrizOrb size={46} glow={false} animated listening={listening} />
           <View style={styles.nameRow}>
             <Text variant="label" style={{ fontSize: 13 }}>
               IriZ
             </Text>
             <View style={styles.online} />
           </View>
+          {voice.supported ? (
+            <Pressable
+              onPress={() => voice.setHandsFree(!voice.handsFree)}
+              style={[styles.heyBtn, voice.handsFree && styles.heyBtnOn]}
+              hitSlop={8}
+              accessibilityLabel={voice.handsFree ? 'Turn off Hey IriZ' : 'Turn on Hey IriZ'}
+            >
+              <Ionicons name={voice.handsFree ? 'ear' : 'ear-outline'} size={15} color={voice.handsFree ? '#111113' : colors.textSoft} />
+              <Text variant="label" style={{ fontSize: 12, color: voice.handsFree ? '#111113' : colors.textSoft }}>
+                Hey IriZ
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
+        {voiceLine ? (
+          <View style={styles.voiceLine}>
+            <View style={[styles.voiceDot, listening && styles.voiceDotOn]} />
+            <Text variant="small" numberOfLines={2} style={{ flex: 1, color: voice.error ? colors.danger : colors.textSoft }}>
+              {voiceLine}
+            </Text>
+          </View>
+        ) : null}
 
         <FlatList
           ref={list}
@@ -101,7 +141,7 @@ export default function IrizChat() {
               <TextInput
                 value={draft}
                 onChangeText={setDraft}
-                placeholder={listening ? 'Listening… (type for now)' : 'Ask IriZ anything'}
+                placeholder={listening ? 'Listening…' : 'Ask IriZ anything'}
                 placeholderTextColor={colors.textFaint}
                 style={[styles.input, noOutline]}
                 autoFocus
@@ -114,17 +154,19 @@ export default function IrizChat() {
               </Pressable>
             </View>
           ) : (
-            <Pressable onPress={() => setTyping(true)} style={styles.inputPill} accessibilityLabel="Talk to IriZ">
-              <Text variant="body" style={{ flex: 1, color: colors.textFaint, fontSize: 15 }}>
-                Message IriZ
-              </Text>
-              <View style={styles.micBtn}>
-                <Ionicons name="mic" size={17} color={colors.text} />
-              </View>
-            </Pressable>
+            <View style={styles.inputPill}>
+              <Pressable onPress={() => setTyping(true)} style={{ flex: 1, height: '100%', justifyContent: 'center' }} accessibilityLabel="Type to IriZ">
+                <Text variant="body" style={{ color: colors.textFaint, fontSize: 15 }}>
+                  Message IriZ
+                </Text>
+              </Pressable>
+              <Pressable onPress={onMic} hitSlop={8} style={[styles.micBtn, listening && styles.micBtnOn]} accessibilityLabel="Talk to IriZ">
+                <Ionicons name="mic" size={17} color={listening ? '#111113' : colors.text} />
+              </Pressable>
+            </View>
           )}
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Screen>
   );
 }
@@ -149,6 +191,25 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
   online: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#7FD9A0' },
   micBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.surfaceActive, alignItems: 'center', justifyContent: 'center' },
+  micBtnOn: { backgroundColor: '#7FD9A0' },
+  heyBtn: {
+    position: 'absolute',
+    right: 14,
+    top: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(84,84,88,0.8)',
+  },
+  heyBtnOn: { backgroundColor: '#7FD9A0', borderColor: '#7FD9A0' },
+  voiceLine: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 18, paddingVertical: 8, backgroundColor: 'rgba(255,255,255,0.03)' },
+  voiceDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.textFaint },
+  voiceDotOn: { backgroundColor: '#7FD9A0' },
   list: { paddingHorizontal: 14, paddingTop: 14, paddingBottom: 12, gap: 8 },
   // iMessage-like bubbles: brand purple for you, graphite for IriZ.
   bubble: { maxWidth: '78%', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 19 },

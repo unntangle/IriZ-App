@@ -16,7 +16,7 @@
       <string>production</string>
     </dict>
     <key>EXUpdatesRuntimeVersion</key>
-    <string>0.1.0</string>
+    <string>0.2.0</string>
     <key>EXUpdatesURL</key>
     <string>https://u.expo.dev/11f61f5b-58e9-4c85-acb8-c3ebdc4ae7fe</string>
   </dict>

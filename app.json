@@ -3,7 +3,7 @@
     "name": "uBIQ IriZ",
     "slug": "ubiq-iriz",
     "scheme": "iriz",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -20,12 +20,19 @@
     },
     "plugins": [
       "expo-router",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "IriZ listens when you say \u201cHey IriZ\u201d or tap the mic, so you can control your home by voice.",
+          "speechRecognitionPermission": "IriZ turns what you say into commands for your home."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": false
     },
-    "runtimeVersion": "0.1.0",
+    "runtimeVersion": "0.2.0",
     "updates": {
       "checkAutomatically": "ON_LOAD",
       "fallbackToCacheTimeout": 0,
