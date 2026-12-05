@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Screen } from '@/components/Screen';
@@ -17,27 +17,48 @@ export default function LiveDemoScreen() {
   const params = useLocalSearchParams<{ code?: string }>();
   const [value, setValue] = useState(linked ?? '');
 
+  const checking = status === 'checking';
+
+  const link = useCallback(
+    async (input: string, goToIriz: boolean) => {
+      const result = await connectLive(input);
+      if (result === 'invalid') showToast('Enter the 6-digit code shown on the screen');
+      else if (result === 'notfound') showToast('No screen is showing that code');
+      else if (result === 'error') showToast('Could not reach the screen. Check the internet connection.');
+      else {
+        showToast('Connected. Talk to IriZ and the screen follows');
+        if (goToIriz) router.navigate('/iriz');
+      }
+    },
+    [showToast],
+  );
+
   useEffect(() => {
-    if (params.code && connectLive(params.code)) showToast('Connected to the demo screen');
-  }, [params.code, showToast]);
+    if (params.code) {
+      setValue(params.code.replace(/\D/g, '').slice(0, 6));
+      void link(params.code, false);
+    }
+  }, [params.code, link]);
 
   const connect = () => {
     Keyboard.dismiss();
-    if (!connectLive(value)) {
-      showToast('Enter the 6-digit code shown on the screen');
-      return;
-    }
-    showToast('Connected. Talk to IriZ and the screen follows');
-    router.navigate('/iriz');
+    if (checking) return;
+    void link(value, true);
   };
 
-  const statusText = !linked
-    ? 'Not connected'
-    : status === 'error'
-      ? 'Could not reach the screen. Check the internet connection.'
-      : status === 'connected'
-        ? `Live on screen ${linked.slice(0, 3)} ${linked.slice(3)}`
-        : `Linking to ${linked.slice(0, 3)} ${linked.slice(3)}… it goes live with your next change`;
+  const fmt = (c: string) => `${c.slice(0, 3)} ${c.slice(3)}`;
+  const statusText =
+    status === 'checking' && linked
+      ? `Looking for screen ${fmt(linked)}…`
+      : status === 'notfound'
+        ? 'No screen is showing that code. Check the number on the big screen.'
+        : status === 'error'
+          ? 'Could not reach the screen. Check the internet connection.'
+          : status === 'connected' && linked
+            ? `Live on screen ${fmt(linked)}`
+            : 'Not connected';
+  const dotColor =
+    status === 'connected' ? colors.success : status === 'checking' ? colors.warning : status === 'off' ? '#6B6873' : colors.danger;
 
   return (
     <Screen>
@@ -62,10 +83,10 @@ export default function LiveDemoScreen() {
           onSubmitEditing={connect}
         />
         <Pressable onPress={connect} style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}>
-          <Text style={styles.buttonText}>{linked && linked === value ? 'Reconnect' : 'Connect'}</Text>
+          <Text style={styles.buttonText}>{checking ? 'Connecting…' : linked && linked === value && status === 'connected' ? 'Reconnect' : 'Connect'}</Text>
         </Pressable>
         <View style={styles.statusRow}>
-          <View style={[styles.dot, { backgroundColor: !linked ? '#6B6873' : status === 'error' ? colors.danger : colors.success }]} />
+          <View style={[styles.dot, { backgroundColor: dotColor }]} />
           <Text variant="small" style={{ flex: 1 }}>
             {statusText}
           </Text>

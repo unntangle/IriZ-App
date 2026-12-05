@@ -79,20 +79,34 @@ export async function speak(text: string): Promise<void> {
     .trim();
   if (!clean) return;
   await new Promise<void>((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(guard);
+      if (cancelSpeak === finish) cancelSpeak = null;
+      resolve();
+    };
+    // iOS sometimes never reports the end of speech; don't let that freeze the mic
+    const guard = setTimeout(finish, 2500 + clean.split(/\s+/).length * 500);
+    cancelSpeak = finish;
     TTS!.speak(clean, {
       voice: chosenVoice,
       language: chosenVoice ? undefined : 'en-IN',
       rate: 1.0,
       pitch: 1.05,
-      onDone: () => resolve(),
-      onStopped: () => resolve(),
-      onError: () => resolve(),
+      onDone: finish,
+      onStopped: finish,
+      onError: finish,
     });
   });
 }
 
+let cancelSpeak: (() => void) | null = null;
+
 export function stopSpeaking() {
   TTS?.stop().catch(() => {});
+  cancelSpeak?.();
 }
 
 /* ---------- listening ---------- */
@@ -123,6 +137,10 @@ export function useVoice({ onCommand, onSpeaking }: Options) {
     followUp: undefined as ReturnType<typeof setTimeout> | undefined,
     busy: false,
     restart: undefined as ReturnType<typeof setTimeout> | undefined,
+    running: false, // a recognition session is open
+    stopping: false, // we asked it to stop and are waiting for 'end'
+    pending: undefined as 'wake' | 'command' | undefined, // start this once the old session has ended
+    stopGuard: undefined as ReturnType<typeof setTimeout> | undefined,
   });
   const onCommandRef = useRef(onCommand);
   const onSpeakingRef = useRef(onSpeaking);
@@ -146,6 +164,13 @@ export function useVoice({ onCommand, onSpeaking }: Options) {
     s.transcript = '';
     setHeard('');
     setState('listening');
+    if (s.running || s.stopping) {
+      // iOS can't open a new session until the old one has fully ended
+      s.pending = mode;
+      if (!s.stopping) stopRecognitionRef.current();
+      return;
+    }
+    s.running = true;
     try {
       SR.ExpoSpeechRecognitionModule.start({
         lang: 'en-IN',
@@ -156,19 +181,43 @@ export function useVoice({ onCommand, onSpeaking }: Options) {
         iosCategory: { category: 'playAndRecord', categoryOptions: ['defaultToSpeaker', 'allowBluetooth'], mode: 'default' },
       });
     } catch {
+      s.running = false;
       setError('Could not start the microphone');
       s.mode = 'off';
       setState('off');
     }
   }, []);
 
+  const startRef = useRef(startRecognition);
+  startRef.current = startRecognition;
+
+  /** The old session has ended: start the one that was waiting, if any. */
+  const sessionEnded = () => {
+    const s = r.current;
+    s.running = false;
+    s.stopping = false;
+    if (s.stopGuard) clearTimeout(s.stopGuard);
+    s.stopGuard = undefined;
+    const next = s.pending;
+    s.pending = undefined;
+    if (next) startRef.current(next);
+  };
+
   const stopRecognition = () => {
+    const s = r.current;
+    if (!s.running) return;
+    s.stopping = true;
     try {
       SR?.ExpoSpeechRecognitionModule.abort();
     } catch {
       /* already stopped */
     }
+    // if iOS never sends 'end', carry on anyway
+    if (s.stopGuard) clearTimeout(s.stopGuard);
+    s.stopGuard = setTimeout(sessionEnded, 900);
   };
+  const stopRecognitionRef = useRef(stopRecognition);
+  stopRecognitionRef.current = stopRecognition;
 
   /** Listen again for “Hey IriZ” (hands-free) or switch off. */
   const idle = useCallback(() => {
@@ -196,7 +245,10 @@ export function useVoice({ onCommand, onSpeaking }: Options) {
       setState('thinking');
       try {
         onSpeakingRef.current?.(true);
-        const reply = await onCommandRef.current(command);
+        const reply = await Promise.race([
+          onCommandRef.current(command),
+          new Promise<string>((res) => setTimeout(() => res("Sorry, that took too long. Please try again."), 15000)),
+        ]);
         if (reply) {
           setState('speaking');
           await speak(reply);
@@ -251,6 +303,9 @@ export function useVoice({ onCommand, onSpeaking }: Options) {
     if (!SR) return;
     const mod = SR.ExpoSpeechRecognitionModule;
     const subs = [
+      mod.addListener('start', () => {
+        r.current.running = true;
+      }),
       mod.addListener('result', (e: SpeechRecognition.ExpoSpeechRecognitionResultEvent) => {
         const s = r.current;
         if (s.busy || s.mode === 'off') return;
@@ -264,6 +319,12 @@ export function useVoice({ onCommand, onSpeaking }: Options) {
       }),
       mod.addListener('end', () => {
         const s = r.current;
+        if (s.stopping || s.pending) {
+          // the end of a session we stopped ourselves
+          sessionEnded();
+          return;
+        }
+        s.running = false;
         // iOS ends long sessions on its own; keep listening in hands-free mode
         if (!s.busy && !s.restart && s.mode !== 'off') {
           if (s.transcript) finish();
@@ -272,7 +333,7 @@ export function useVoice({ onCommand, onSpeaking }: Options) {
       }),
       mod.addListener('error', (e: SpeechRecognition.ExpoSpeechRecognitionErrorEvent) => {
         const s = r.current;
-        if (e.error === 'aborted' || s.busy || s.restart) return;
+        if (e.error === 'aborted' || s.stopping || s.busy || s.restart) return;
         if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
           setError('Allow Microphone and Speech Recognition for IriZ in Settings');
           s.handsFree = false;
@@ -367,6 +428,7 @@ export function useVoice({ onCommand, onSpeaking }: Options) {
   const listenOnce = async () => {
     const s = r.current;
     if (s.busy) {
+      // tap while IriZ is talking: stop talking (run() then frees the mic)
       stopSpeaking();
       return;
     }
@@ -386,11 +448,7 @@ export function useVoice({ onCommand, onSpeaking }: Options) {
       return;
     }
     clearTimers();
-    stopRecognition();
-    s.restart = setTimeout(() => {
-      s.restart = undefined;
-      startRecognition('command');
-    }, 150);
+    startRecognition('command');
   };
 
   return { supported, handsFree, setHandsFree, listenOnce, state, heard, error };
