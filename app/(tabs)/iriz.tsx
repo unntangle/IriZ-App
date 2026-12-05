@@ -9,7 +9,8 @@ import { colors, fonts, noOutline, radius } from '@/theme';
 import { useHome } from '@/state/HomeContext';
 import type { ChatMessage } from '@/data/types';
 import { useVoice } from '@/services/voice';
-import { setPhoneSpeaks } from '@/services/liveDemo';
+import { publishVoice, setPhoneSpeaks } from '@/services/liveDemo';
+import { setGlow, type GlowMode } from '@/components/SiriGlow';
 
 const HOME_SUGGESTIONS = ['Good morning', 'Set up movie mode in the living room', 'How much did I spend on electricity?', "How's Amma?", 'Is the main door locked?', 'Goodnight'];
 const BUSINESS_SUGGESTIONS = ['Open clinic', 'Close clinic', 'Is the front shutter locked?', 'How much energy did we use today?', 'Set AC to 24 in reception'];
@@ -35,6 +36,13 @@ export default function IrizChat() {
   const keyboard = useKeyboardLift(6);
   const voice = useVoice({ onCommand: askIriz, onSpeaking: setPhoneSpeaks });
   const listening = voice.state === 'listening' || voice.state === 'hearing';
+  // Siri-style edge glow: while IriZ hears you, and while it works on a command (voice or typed)
+  const glow: GlowMode = listening ? 'listening' : voice.state === 'thinking' || irizThinking ? 'thinking' : 'off';
+  useEffect(() => {
+    setGlow(glow, voice.level);
+    publishVoice(glow === 'off' ? 'idle' : glow);
+  }, [glow, voice.level]);
+  useEffect(() => () => setGlow('off'), []);
   const voiceLine =
     voice.error ??
     (voice.state === 'hearing'
@@ -44,10 +52,10 @@ export default function IrizChat() {
         : voice.state === 'speaking'
           ? 'IriZ is speaking'
           : voice.state === 'listening'
-            ? voice.handsFree
-              ? 'Listening. Say “Hey IriZ, good morning”'
-              : 'Listening…'
-            : null);
+            ? 'Listening. Say “Hey IriZ, good morning”'
+            : voice.state === 'armed'
+              ? 'Hey IriZ is on. Say “Hey IriZ, good morning”'
+              : null);
 
   useEffect(() => {
     const t = setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50);

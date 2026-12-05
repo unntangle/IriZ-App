@@ -126,6 +126,23 @@ export class LocalIrizEngine implements IrizClient {
     // 3. Scenes
     const sceneId = Object.entries(SCENE_ALIASES).find(([, words]) => has(text, words))?.[0];
     const scene = sceneId ? ctx.scenes.find((s) => s.id === sceneId) : undefined;
+
+    // 3a. “Turn off movie mode”, “stop party mode”, “movie mode off”: undo the scene
+    if (scene && sceneId !== 'goodnight' && sceneId !== 'morning' && sceneId !== 'leave' && /\b(turn off|switch off|stop|end|exit|cancel|quit|finish|disable)\b|\b(off|over|done)\s*$/.test(text.replace(/[?.!]/g, '').trim())) {
+      const undo: DeviceAction[] = [];
+      for (const a of scene.actions) {
+        const d = ctx.devices.find((x) => x.id === a.deviceId);
+        if (!d || d.kind === 'ac' || d.kind === 'lock' || d.kind === 'valve') continue;
+        if (d.kind === 'curtain') undo.push({ type: 'level', deviceId: d.id, level: 100 });
+        else if (a.type === 'level') undo.push({ type: 'power', deviceId: d.id, on: true }, { type: 'level', deviceId: d.id, level: 80 });
+        else if (a.type === 'power') undo.push({ type: 'power', deviceId: d.id, on: !a.on });
+      }
+      const opened = scene.actions.some((a) => ctx.devices.find((x) => x.id === a.deviceId)?.kind === 'curtain');
+      return {
+        text: `${scene.name} mode is off. ${opened ? 'Curtains are open and the lights are back up.' : 'Lights are back to normal.'}`,
+        actions: undo,
+      };
+    }
     const mentionsDevice = has(padded, ['light', ' ac ', 'curtain', 'temperature']);
     if (scene && (!mentionsDevice || has(text, ['mode', 'scene', 'set up', 'start']))) {
       return { text: describeScene(scene), actions: scene.actions, sceneId: scene.id };
@@ -238,18 +255,85 @@ export class LocalIrizEngine implements IrizClient {
   }
 }
 
+/** Would this action change anything right now? */
+function changes(a: DeviceAction, devices: Device[]): boolean {
+  const d = devices.find((x) => x.id === a.deviceId);
+  if (!d) return false;
+  const x = a as any;
+  if (a.type === 'power') return !!d.on !== !!x.on;
+  if (a.type === 'level') return (d.level ?? (d.on ? 100 : 0)) !== x.level || (d.kind === 'dimmer' && x.level > 0 && !d.on);
+  if (a.type === 'setpoint') return d.setpoint !== x.setpoint;
+  if (a.type === 'secure') return !!d.secured !== !!x.secured;
+  return true;
+}
+
+/** Asking for a scene (or a change) that is already in place: say so instead of running it again. */
+function alreadyDone(reply: IrizReply, ctx: IrizContext): IrizReply {
+  if (!reply.actions.length || reply.actions.some((a) => changes(a, ctx.devices))) return reply;
+  const scene = reply.sceneId ? ctx.scenes.find((s) => s.id === reply.sceneId) : undefined;
+  const kinds = new Set(reply.actions.map((a) => ctx.devices.find((d) => d.id === a.deviceId)?.kind));
+  const all = (pred: (a: any) => boolean) => reply.actions.every(pred);
+  let text: string;
+  if (scene?.id === 'morning') text = 'Good morning! The house is already set: curtains open and lights on.';
+  else if (scene?.id === 'goodnight') text = 'Goodnight is already on. The house is all set for the night.';
+  else if (scene?.id === 'leave') text = 'Already done. The house is already set for you being away.';
+  else if (scene) text = `${scene.name} mode is already on.`;
+  else if (/ mode is off\./.test(reply.text)) text = `${reply.text.split(' is off.')[0]} is already off.`;
+  else if ([...kinds].every((k) => k === 'light' || k === 'dimmer') && all((a) => a.type === 'power' && !a.on)) text = 'The lights are already off.';
+  else if ([...kinds].every((k) => k === 'light' || k === 'dimmer') && all((a) => a.type === 'power' && a.on)) text = 'The lights are already on.';
+  else if (kinds.size === 1 && kinds.has('curtain')) text = `The curtains are already ${all((a) => a.level > 0) ? 'open' : 'closed'}.`;
+  else if (kinds.size === 1 && kinds.has('lock')) text = `Already ${all((a) => a.secured) ? 'locked' : 'unlocked'}.`;
+  else text = 'Already done. Everything is already set that way.';
+  return { ...reply, text, actions: [], sceneId: undefined };
+}
+
+/** The everyday one-liners the phone answers instantly, without the cloud. */
+const QUICK = new Set([
+  'good morning', 'morning', 'goodnight', 'good night', 'movie mode', 'movie time', 'start movie mode',
+  'set up movie mode', 'set up movie mode in the living room', 'dinner', 'dinner time', 'party', 'party mode',
+  'reading', 'reading mode', "i'm leaving", 'im leaving', 'leaving', 'going out',
+  'lights on', 'lights off', 'turn on the lights', 'turn off the lights', 'turn on lights', 'turn off lights',
+  'switch on the lights', 'switch off the lights', 'all lights on', 'all lights off',
+  'lock the door', 'lock the main door', 'is the main door locked', 'is the door locked',
+  'turn off movie mode', 'switch off movie mode', 'stop movie mode', 'exit movie mode', 'end movie mode',
+  'movie mode off', 'cancel movie mode', 'turn off party mode', 'stop party mode', 'party mode off',
+  'turn off reading mode', 'reading mode off', 'turn off dinner mode', 'dinner mode off',
+]);
+
+const normalise = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[“”"?.!,]/g, ' ')
+    .replace(/\b(please|iriz|iris|hey|ok|okay|can you|could you|now)\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
 /**
- * Hybrid IriZ: clear home commands run on the phone (instant, works offline);
- * everything else goes to the OpenAI-powered IriZ on ubiqautomation.com.
+ * Hybrid IriZ.
+ * - The everyday one-liners above run on the phone: instant, and they work offline.
+ * - Everything else goes to the AI IriZ on ubiqautomation.com, which understands any wording
+ *   (“make the bedroom cosy”, “dim the hall and shut the curtains”, “it's too bright in here”)
+ *   and returns the device changes for this home.
+ * - If the cloud can't be reached, the phone's own engine takes over as best it can.
  */
 export class HybridIrizClient implements IrizClient {
   private local = new LocalIrizEngine();
   private cloud = new CloudIrizClient();
 
   async ask(text: string, ctx: IrizContext, history: ChatMessage[] = []): Promise<IrizReply> {
+    return alreadyDone(await this.answer(text, ctx, history), ctx);
+  }
+
+  private async answer(text: string, ctx: IrizContext, history: ChatMessage[]): Promise<IrizReply> {
+    if (QUICK.has(normalise(text))) {
+      const quick = await this.local.ask(text, ctx);
+      if (quick.understood !== false) return quick;
+    }
+    const cloud = await this.cloud.ask(text, ctx, history);
+    if (cloud.understood !== false) return cloud;
+    // offline or cloud error: fall back to the phone's own engine
     const local = await this.local.ask(text, ctx);
-    if (local.understood !== false) return local;
-    return this.cloud.ask(text, ctx, history);
+    return local.understood !== false ? local : cloud;
   }
 }
 

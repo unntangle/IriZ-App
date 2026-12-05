@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -14,6 +15,8 @@ import {
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { HomeProvider } from '@/state/HomeContext';
 import { colors } from '@/theme';
+import { LaunchIntro } from '@/components/LaunchIntro';
+import { AppSiriGlow } from '@/components/SiriGlow';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -26,6 +29,7 @@ export default function RootLayout() {
     PlusJakartaSans_600SemiBold,
     PlusJakartaSans_700Bold,
   });
+  const [intro, setIntro] = useState(true);
 
   useEffect(() => {
     if (fontsLoaded) SplashScreen.hideAsync().catch(() => {});
@@ -37,6 +41,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <HomeProvider>
         <StatusBar style="light" />
+        <View style={{ flex: 1, backgroundColor: '#050507' }}>
         <Stack
           screenOptions={{
             headerShown: false,
@@ -55,6 +60,11 @@ export default function RootLayout() {
           <Stack.Screen name="menu" options={{ presentation: 'modal' }} />
           <Stack.Screen name="sites" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         </Stack>
+          {/* Siri-style edge glow while IriZ listens or thinks */}
+          <AppSiriGlow />
+          {/* app-opening animation, over the first screen */}
+          {intro && <LaunchIntro onDone={() => setIntro(false)} />}
+        </View>
       </HomeProvider>
     </SafeAreaProvider>
   );

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { Animated, AppState } from 'react-native';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import type * as SpeechRecognition from 'expo-speech-recognition';
 import type * as SpeechTTS from 'expo-speech';
@@ -110,7 +110,8 @@ export function stopSpeaking() {
 }
 
 /* ---------- listening ---------- */
-export type VoiceState = 'off' | 'listening' | 'hearing' | 'thinking' | 'speaking';
+/** armed: hands-free, waiting for “Hey IriZ” (no glow yet) */
+export type VoiceState = 'off' | 'armed' | 'listening' | 'hearing' | 'thinking' | 'speaking';
 
 const SILENCE_MS = 1100; // a pause this long ends what the person said
 const FOLLOW_UP_MS = 6000; // after a bare “Hey IriZ”, how long to wait for the command
@@ -128,6 +129,8 @@ export function useVoice({ onCommand, onSpeaking }: Options) {
   const [state, setState] = useState<VoiceState>('off');
   const [heard, setHeard] = useState('');
   const [error, setError] = useState<string | null>(null);
+  /** mic loudness 0–1, for the listening glow */
+  const level = useRef(new Animated.Value(0.25)).current;
 
   const r = useRef({
     handsFree: false,
@@ -136,6 +139,7 @@ export function useVoice({ onCommand, onSpeaking }: Options) {
     silence: undefined as ReturnType<typeof setTimeout> | undefined,
     followUp: undefined as ReturnType<typeof setTimeout> | undefined,
     busy: false,
+    afterWake: false, // this command session follows a bare “Hey IriZ” → “Yes?”
     restart: undefined as ReturnType<typeof setTimeout> | undefined,
     running: false, // a recognition session is open
     stopping: false, // we asked it to stop and are waiting for 'end'
@@ -163,7 +167,7 @@ export function useVoice({ onCommand, onSpeaking }: Options) {
     s.mode = mode;
     s.transcript = '';
     setHeard('');
-    setState('listening');
+    setState(mode === 'wake' ? 'armed' : 'listening');
     if (s.running || s.stopping) {
       // iOS can't open a new session until the old one has fully ended
       s.pending = mode;
@@ -177,6 +181,7 @@ export function useVoice({ onCommand, onSpeaking }: Options) {
         interimResults: true,
         continuous: true,
         addsPunctuation: false,
+        volumeChangeEventOptions: { enabled: true, intervalMillis: 90 },
         contextualStrings: ['IriZ', 'Hey IriZ', 'Good morning', 'Goodnight', 'movie mode', 'curtains', 'AC'],
         iosCategory: { category: 'playAndRecord', categoryOptions: ['defaultToSpeaker', 'allowBluetooth'], mode: 'default' },
       });
@@ -223,6 +228,7 @@ export function useVoice({ onCommand, onSpeaking }: Options) {
   const idle = useCallback(() => {
     const s = r.current;
     s.transcript = '';
+    s.afterWake = false;
     if (s.restart) clearTimeout(s.restart);
     if (s.handsFree) {
       s.restart = setTimeout(() => {
@@ -267,14 +273,17 @@ export function useVoice({ onCommand, onSpeaking }: Options) {
     const s = r.current;
     const text = s.transcript.trim();
     if (!text) return;
-    if (s.mode === 'command') {
+    if (s.mode === 'command' && s.afterWake) {
+      // the answer to IriZ's “Yes?”
+      s.afterWake = false;
       void run(text);
       return;
     }
+    // every command must start with “Hey IriZ” or “IriZ”, whether hands-free or from the mic button
     const { woke, command } = splitWake(text);
     if (!woke) {
-      // not for IriZ: start afresh so old words don't pile up
       stopRecognition();
+      if (s.mode === 'command' && !s.handsFree) setError('Start with “Hey IriZ”, e.g. “Hey IriZ, good morning”');
       idle();
       return;
     }
@@ -289,6 +298,7 @@ export function useVoice({ onCommand, onSpeaking }: Options) {
     speak('Yes?').finally(() => {
       s.busy = false;
       startRecognition('command');
+      s.afterWake = true;
       s.followUp = setTimeout(() => {
         if (r.current.mode === 'command' && !r.current.transcript) {
           stopRecognition();
@@ -303,6 +313,14 @@ export function useVoice({ onCommand, onSpeaking }: Options) {
     if (!SR) return;
     const mod = SR.ExpoSpeechRecognitionModule;
     const subs = [
+      mod.addListener('volumechange', (e: { value: number }) => {
+        // iOS reports about -2 (silence) to 10 (loud)
+        const v = Math.max(0, Math.min(1, (e.value + 2) / 10));
+        Animated.timing(level, { toValue: 0.25 + v * 0.75, duration: 90, useNativeDriver: true }).start();
+      }),
+      mod.addListener('end', () => {
+        Animated.timing(level, { toValue: 0.25, duration: 200, useNativeDriver: true }).start();
+      }),
       mod.addListener('start', () => {
         r.current.running = true;
       }),
@@ -311,8 +329,11 @@ export function useVoice({ onCommand, onSpeaking }: Options) {
         if (s.busy || s.mode === 'off') return;
         const text = e.results?.[0]?.transcript ?? '';
         s.transcript = text;
-        setHeard(text);
-        if (text) setState('hearing');
+        // in hands-free mode, only light up once “Hey IriZ” has been heard
+        if (s.mode === 'command' || splitWake(text).woke) {
+          setHeard(text);
+          if (text) setState('hearing');
+        }
         if (s.silence) clearTimeout(s.silence);
         if (e.isFinal) finish();
         else s.silence = setTimeout(finish, SILENCE_MS);
@@ -442,6 +463,7 @@ export function useVoice({ onCommand, onSpeaking }: Options) {
     setHeard('');
     setState('listening'); // show “Listening…” straight away
     s.mode = 'command';
+    s.afterWake = false;
     if (!(await ensurePermission())) {
       s.mode = 'off';
       setState('off');
@@ -451,5 +473,5 @@ export function useVoice({ onCommand, onSpeaking }: Options) {
     startRecognition('command');
   };
 
-  return { supported, handsFree, setHandsFree, listenOnce, state, heard, error };
+  return { supported, handsFree, setHandsFree, listenOnce, state, heard, error, level };
 }

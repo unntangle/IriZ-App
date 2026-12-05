@@ -139,6 +139,16 @@ export function publishLive(devices: Device[], event: LiveEvent | undefined, nam
   timer = setTimeout(flush, DEBOUNCE_MS);
 }
 
+/** What the phone's voice is doing, for the live screen's listening glow. */
+export type LiveVoice = 'idle' | 'listening' | 'thinking';
+let lastVoice: LiveVoice = 'idle';
+export function publishVoice(vs: LiveVoice) {
+  if (vs === lastVoice) return;
+  lastVoice = vs;
+  if (!code || status !== 'connected') return;
+  fetch(`${RELAY}/${topicFor(code)}`, { method: 'POST', body: JSON.stringify({ v: 1, d: {}, vs, t: Date.now() }) }).catch(() => {});
+}
+
 async function flush() {
   if (status !== 'connected') return; // keep it until the screen has answered
   const body = pending;

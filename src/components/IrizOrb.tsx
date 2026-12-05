@@ -9,7 +9,7 @@ const RIM_STEPS = ['#9C6BF0', '#7B46D6', '#5A2FA6', '#3A1D6E', '#1E1038', '#0E08
 const FACE = '#07060B';
 const EYE = '#A57CF2';
 
-function Logo({ size, eyes, look, glow }: { size: number; eyes?: Animated.Value; look?: Animated.Value; glow?: boolean }) {
+export function Logo({ size, eyes, look, glow }: { size: number; eyes?: Animated.Value; look?: Animated.Value; glow?: boolean }) {
   const h = size * 0.85;
   const r = h * 0.42;
   const step = size * 0.018; // each ring of the inner glow

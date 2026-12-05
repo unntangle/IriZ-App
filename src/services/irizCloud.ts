@@ -9,7 +9,7 @@ import type { IrizClient, IrizContext, IrizReply } from './iriz';
 
 export const IRIZ_API_URL = process.env.EXPO_PUBLIC_IRIZ_API_URL ?? 'https://www.ubiqautomation.com';
 
-const TIMEOUT_MS = 20000;
+const TIMEOUT_MS = 9000; // then the phone's own engine answers
 
 let appEndpointAvailable: boolean | undefined; // cached after the first call
 
@@ -79,10 +79,22 @@ const VALID_TYPES = new Set(['power', 'level', 'setpoint', 'secure']);
 function sanitizeActions(raw: unknown, ctx: IrizContext): DeviceAction[] {
   if (!Array.isArray(raw)) return [];
   const ids = new Set(ctx.devices.map((d) => d.id));
-  return raw.filter(
+  const actions = raw.filter(
     (a): a is DeviceAction =>
       a && typeof a === 'object' && VALID_TYPES.has((a as any).type) && ids.has((a as any).deviceId),
   );
+  // Setting a temperature or a brightness means the device should be on.
+  const powered = new Set(actions.filter((a) => a.type === 'power').map((a) => a.deviceId));
+  const extra: DeviceAction[] = [];
+  for (const a of actions) {
+    const d = ctx.devices.find((x) => x.id === a.deviceId);
+    const wantsOn = a.type === 'setpoint' || (a.type === 'level' && d?.kind === 'dimmer' && (a as any).level > 0);
+    if (wantsOn && !powered.has(a.deviceId) && d && !d.on) {
+      extra.push({ type: 'power', deviceId: a.deviceId, on: true } as DeviceAction);
+      powered.add(a.deviceId);
+    }
+  }
+  return [...extra, ...actions];
 }
 
 export class CloudIrizClient implements IrizClient {
